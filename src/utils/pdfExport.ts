@@ -118,16 +118,65 @@ function isSafeCutPoint(y: number, lineIntervals: TextLineInterval[]): boolean {
   return true;
 }
 
-function computePageSlices(docEl: HTMLElement, docWidth: number, docHeight: number): PageSlice[] {
-  const a4HeightPx = docWidth * (A4_HEIGHT_MM / A4_WIDTH_MM);
+function measureContentBottom(
+  docEl: HTMLElement,
+  docTop: number,
+  lineIntervals: TextLineInterval[],
+  docHeight: number
+): number {
+  let maxBottom = 0;
 
-  if (docHeight <= a4HeightPx + 4) {
-    return [{ startY: 0, endY: docHeight }];
+  for (let i = 0; i < lineIntervals.length; i++) {
+    if (lineIntervals[i].bottom > maxBottom) {
+      maxBottom = lineIntervals[i].bottom;
+    }
   }
 
+  const contentNodes = docEl.querySelectorAll('header, section, img, svg');
+  contentNodes.forEach((node) => {
+    const rect = node.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      const bottom = rect.bottom - docTop;
+      if (bottom > maxBottom) {
+        maxBottom = bottom;
+      }
+    }
+  });
+
+  return maxBottom > 0 ? Math.min(docHeight, Math.ceil(maxBottom)) : docHeight;
+}
+
+function hasVisibleContent(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  y: number,
+  height: number
+): boolean {
+  if (height <= 0 || width <= 0) return false;
+  const clampedY = Math.max(0, y);
+  const clampedH = Math.min(height, ctx.canvas.height - clampedY);
+  if (clampedH <= 0) return false;
+
+  const data = ctx.getImageData(0, clampedY, width, clampedH).data;
+  for (let i = 0; i < data.length; i += 16) {
+    if (data[i] < 252 || data[i + 1] < 252 || data[i + 2] < 252) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function computePageSlices(docEl: HTMLElement, docWidth: number, docHeight: number): PageSlice[] {
+  const a4HeightPx = docWidth * (A4_HEIGHT_MM / A4_WIDTH_MM);
   const docTop = docEl.getBoundingClientRect().top;
   const lineIntervals = collectLineIntervals(docEl, docTop);
-  const candidates = collectSafeBreakCandidates(docEl, docTop, docHeight);
+  const contentBottom = measureContentBottom(docEl, docTop, lineIntervals, docHeight);
+
+  if (docHeight <= a4HeightPx + 4 || contentBottom <= a4HeightPx + 1) {
+    return [{ startY: 0, endY: Math.min(docHeight, a4HeightPx) }];
+  }
+
+  const candidates = collectSafeBreakCandidates(docEl, docTop, contentBottom);
 
   // Also collect section heading tops so we avoid leaving orphan headings at page bottom
   const headingTops = Array.from(docEl.querySelectorAll('section > h2, section > div > h2')).map(
@@ -138,13 +187,13 @@ function computePageSlices(docEl: HTMLElement, docWidth: number, docHeight: numb
   let startY = 0;
   let pageIndex = 0;
 
-  while (startY < docHeight - 4) {
+  while (startY < contentBottom - 4) {
     const topPadding = pageIndex === 0 ? 0 : MULTI_PAGE_TOP_PADDING_PX;
     const usableHeight = a4HeightPx - topPadding - MULTI_PAGE_BOTTOM_PADDING_PX;
-    const remaining = docHeight - startY;
+    const remaining = contentBottom - startY;
 
-    if (remaining <= a4HeightPx - topPadding + 4) {
-      slices.push({ startY, endY: docHeight });
+    if (remaining <= a4HeightPx - topPadding + 2) {
+      slices.push({ startY, endY: contentBottom });
       break;
     }
 
@@ -178,6 +227,11 @@ function computePageSlices(docEl: HTMLElement, docWidth: number, docHeight: numb
         scanY -= 2;
       }
       chosenCut = scanY > startY + 100 ? scanY : Math.floor(maxEndY);
+    }
+
+    if (chosenCut >= contentBottom - 4) {
+      slices.push({ startY, endY: contentBottom });
+      break;
     }
 
     slices.push({ startY, endY: chosenCut });
@@ -301,10 +355,6 @@ export async function exportResumeToPDF(resumeData: ResumeData): Promise<void> {
     const pageCanvasHeight = Math.round(a4HeightPx * canvasScale);
 
     slices.forEach((slice, idx) => {
-      if (idx > 0) {
-        pdf.addPage('a4', 'portrait');
-      }
-
       const pageCanvas = document.createElement('canvas');
       pageCanvas.width = pageCanvasWidth;
       pageCanvas.height = pageCanvasHeight;
@@ -334,6 +384,14 @@ export async function exportResumeToPDF(resumeData: ResumeData): Promise<void> {
           pageCanvasWidth,
           destH
         );
+      }
+
+      if (idx > 0 && !hasVisibleContent(ctx, pageCanvasWidth, destY, destH)) {
+        return;
+      }
+
+      if (idx > 0) {
+        pdf.addPage('a4', 'portrait');
       }
 
       const pageDataUrl = pageCanvas.toDataURL('image/png');
