@@ -1,0 +1,262 @@
+.rc-main-layout {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100vh;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: #07090e;
+  color: #f1f5f9;
+}
+
+/* Left Side: Fixed / Independently Scrolling Sidebar */
+.rc-main-layout__sidebar {
+  flex: 0 0 260px;
+  width: 260px;
+  min-width: 0;
+  height: 100vh;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: #0b0f19;
+  border-right: 1px solid rgba(30, 41, 59, 0.8);
+  box-sizing: border-box;
+  transition: width 0.22s ease, flex-basis 0.22s ease, border-color 0.22s ease;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(71, 85, 105, 0.6) transparent;
+}
+
+.rc-main-layout__sidebar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.rc-main-layout__sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rc-main-layout__sidebar::-webkit-scrollbar-thumb {
+  background-color: rgba(71, 85, 105, 0.6);
+  border-radius: 9999px;
+}
+
+.rc-main-layout__sidebar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 116, 139, 0.85);
+}
+
+/* Prevent nested scrollbar inside Sidebar when hosted by MainLayout */
+.rc-main-layout__sidebar .rc-sidebar {
+  width: 260px;
+  min-width: 260px;
+  max-width: 260px;
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+  border-right: none;
+}
+
+.rc-main-layout__sidebar .rc-sidebar__scroll {
+  overflow: visible;
+}
+
+.rc-main-layout__drawer-header {
+  display: none;
+}
+
+.rc-main-layout__backdrop {
+  display: none;
+}
+
+/* Right Side: Main Content Area */
+.rc-main-layout__content {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.rc-main-layout__sticky-top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+}
+
+.rc-main-layout__header-slot {
+  flex-shrink: 0;
+}
+
+.rc-main-layout__responsive-bar {
+  display: none;
+}
+
+.rc-main-layout__menu-btn {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(51, 65, 85, 0.8);
+  background-color: #1e293b;
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.rc-main-layout__menu-btn:hover {
+  background-color: #334155;
+  color: #ffffff;
+}
+
+.rc-main-layout__body {
+  flex: 1 0 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Tablet (768px - 1279px): Collapsible Sidebar */
+@media (max-width: 1279px) and (min-width: 768px) {
+  .rc-main-layout__sidebar--collapsed {
+    flex: 0 0 0px;
+    width: 0px;
+    border-right-color: transparent;
+    overflow: hidden;
+  }
+
+  .rc-main-layout__menu-btn--tablet {
+    display: inline-flex;
+  }
+
+  .rc-main-layout__responsive-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding: 8px 16px;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+    background-color: #0b0f19;
+    border-bottom: 1px solid rgba(30, 41, 59, 0.8);
+    flex-shrink: 0;
+  }
+}
+
+/* Mobile (< 768px): Slide-out Drawer Sidebar */
+@media (max-width: 767px) {
+  .rc-main-layout__sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    width: 260px;
+    flex: none;
+    height: 100vh;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .rc-main-layout__sidebar--open {
+    transform: translateX(0);
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75);
+  }
+
+  .rc-main-layout__drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 8px;
+    border-bottom: 1px solid rgba(30, 41, 59, 0.8);
+    background-color: #0b0f19;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .rc-main-layout__drawer-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #94a3b8;
+  }
+
+  .rc-main-layout__drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .rc-main-layout__drawer-close:hover {
+    background-color: rgba(30, 41, 59, 0.8);
+    color: #ffffff;
+  }
+
+  .rc-main-layout__backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background-color: rgba(2, 6, 23, 0.75);
+  }
+
+  .rc-main-layout__menu-btn--mobile {
+    display: inline-flex;
+  }
+
+  .rc-main-layout__responsive-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 8px 12px;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+    background-color: #0b0f19;
+    border-bottom: 1px solid rgba(30, 41, 59, 0.8);
+    flex-shrink: 0;
+  }
+}
+
+/* Preserve clean A4 PDF printing inside independent scroll containers */
+@media print {
+  .rc-main-layout,
+  .rc-main-layout__content,
+  .rc-main-layout__body {
+    height: auto !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .rc-main-layout__sidebar,
+  .rc-main-layout__backdrop,
+  .rc-main-layout__sticky-top,
+  .rc-main-layout__header-slot,
+  .rc-main-layout__responsive-bar {
+    display: none !important;
+  }
+}
